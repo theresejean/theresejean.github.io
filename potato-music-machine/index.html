@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PotaTones Music Machine</title>
+<meta name="claude:search" content="PotaTones Music Machine: an interactive 3D exploded view of a round enclosure with a formed hex-mesh top, a breadboard, an ESP32 board, trim pots and touch wires. Drag to orbit, pinch or scroll to zoom, and slide between assembled and exploded. Looks like a product CAD render on a light studio floor.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#141210,#eeeae4);--mute:light-dark(#57524b,#a39d93);--acc:#c8371e;--panel:light-dark(#ffffff,#24211e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,-apple-system,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{max-width:1240px;margin:0 auto;padding:18px 16px 10px}
+header .desc{margin:6px 0 12px;color:var(--mute);max-width:60ch;font-size:15px}
+#pm{font-weight:700;padding:0 22px;background:var(--ink);color:var(--bg);border-color:var(--ink)}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.05;margin:0}
+header p{margin:4px 0 0;color:var(--mute);max-width:62ch;font-size:15px}
+.stage{position:relative;max-width:1240px;margin:0 auto;height:calc(100svh - 270px);min-height:360px;max-height:900px}
+@media (min-width:701px) and (max-width:1150px){.stage{height:calc(100svh - 320px)}}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:15px}
+#tags{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.tag{position:absolute;pointer-events:auto;cursor:pointer;font:inherit;border:0;min-height:0;line-height:1.4;transform:translate(10px,-50%);font-size:13px;white-space:nowrap;background:var(--panel);color:var(--ink);padding:2px 8px;border-radius:4px;border-left:3px solid var(--acc);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.tag:hover,.tag[aria-expanded=true]{background:var(--ink);color:var(--bg)}
+#pop{position:absolute;z-index:7;width:min(290px,calc(100% - 16px));background:var(--panel);color:var(--ink);border-radius:8px;border-top:3px solid var(--acc);box-shadow:0 6px 24px rgba(0,0,0,.25);padding:12px 34px 12px 14px;font-size:14px;line-height:1.45}
+#pop[hidden]{display:none}
+#pop b{display:block;margin-bottom:4px;font-size:15px}
+#pop p{margin:0;color:var(--ink)}
+#pop .px{position:absolute;right:4px;top:4px;min-height:32px;width:32px;padding:0;border:0;background:none;color:var(--mute);font-size:22px;line-height:1}
+.tag::before{content:"";position:absolute;left:-13px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:var(--acc)}
+.cadv{position:absolute;pointer-events:none;border:1px solid var(--mute)}
+.cadv span{position:absolute;left:8px;top:6px;font-size:12px;font-weight:700;color:var(--ink)}
+.cadk{position:absolute;font-size:13px;color:var(--mute);line-height:1.45}
+.cadk .kback{display:block;margin-top:14px;pointer-events:auto;background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.cadk b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
+.bar{max-width:1240px;margin:0 auto;padding:10px 16px 12px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;position:sticky;bottom:0;z-index:5;background:var(--bg);border-top:1px solid light-dark(#d2cdc5,#33302b)}
+.bar label{display:flex;align-items:center;gap:10px;font-weight:600;flex:1 1 260px}
+input[type=range]{flex:1;accent-color:var(--acc);height:44px}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:6px;border:1.5px solid var(--ink);background:var(--panel);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.views{display:flex;gap:6px;flex-wrap:wrap}
+:root{--an:#f0c27a;--dg:#5fe3a1}
+#pm[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+#pui{position:absolute;left:0;right:0;bottom:0;padding:10px 14px 12px;background:linear-gradient(transparent,rgba(13,15,20,.82) 30%);color:#eef0f5;display:grid;gap:8px}
+#pui[hidden]{display:none}
+.ptop{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;color:#c9cdd8}
+.pill{flex:none;white-space:nowrap;min-height:36px;border-radius:18px;border:0;background:var(--pa,var(--an));color:#0d0f14;font-weight:700;letter-spacing:.04em;padding:0 16px}
+.pads{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.pad{position:relative;min-height:64px;border-radius:10px;border:1.5px solid #262c38;background:#161a22;color:#eef0f5;padding:6px 4px;font:inherit;font-size:12px;line-height:1.2;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer;display:grid;place-items:center;text-align:center}
+.pad b{display:block;font-size:17px}
+.pad.on{background:color-mix(in srgb,var(--pa,var(--an)) 70%,#161a22);border-color:var(--pa,var(--an));color:#0d0f14}
+#back3d{position:absolute;right:12px;top:10px;z-index:6;background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#back3d[hidden]{display:none}
+#snd{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:6;background:var(--acc);color:#fff;border:0;font-weight:700;border-radius:22px;padding:0 20px}
+#snd[hidden]{display:none}
+.pnum{position:absolute;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;background:#0d0f14;color:var(--pa,var(--an));border:2px solid var(--pa,var(--an));font:700 13px/22px system-ui,sans-serif;text-align:center;pointer-events:none}
+.vol{display:flex;align-items:center;gap:10px;font-size:13px;color:#c9cdd8}
+.vol input{height:28px;accent-color:var(--pa,var(--an));flex:1}
+@media (max-width:700px){.pad{min-height:56px;font-size:10px}.pad b{font-size:15px}#phint{font-size:11.5px;line-height:1.35;flex:1}.pill{min-height:34px;padding:0 14px;font-size:13px}.ptop{align-items:center}}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.skip{position:absolute;left:12px;top:-60px;z-index:50;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;font-weight:700;text-decoration:none}
+.skip:focus{top:10px}
+#c:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
+.tag:focus-visible,.pad:focus-visible,#pop:focus-visible,.bhead:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#pui{background:rgba(13,15,20,.92)!important}
+.hbtns{display:flex;gap:10px;flex-wrap:wrap}
+#bm{font-weight:700;padding:0 22px}
+#bm[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.wrap3d{position:relative;max-width:1240px;margin:0 auto}
+#build{background:var(--panel);color:var(--ink);border-top:4px solid var(--acc);border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.18);padding:14px 16px 12px;display:flex;flex-direction:column;gap:8px;font-size:14.5px;line-height:1.5}
+#build[hidden]{display:none}
+@media (min-width:900px){#build{position:absolute;top:12px;right:12px;width:380px;max-height:calc(100% - 24px);overflow:auto}}
+@media (max-width:899px){#build{margin:8px 12px 16px}}
+.bhead{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:13px;font-weight:600}
+.bhead #bstep{flex:1}
+.grip{display:none;font-size:16px;letter-spacing:-1px}
+#breset{min-height:30px;padding:0 10px;font-size:12px;border-radius:15px}#breset[hidden]{display:none}
+@media (min-width:900px){.bhead{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;margin:-14px -16px 0;padding:10px 12px 6px 16px}.grip{display:inline}#build.drag{opacity:.92;box-shadow:0 14px 40px rgba(0,0,0,.3)}#build.drag .bhead{cursor:grabbing}}
+#bx{min-height:36px;width:36px;padding:0;border:0;background:none;font-size:18px;color:var(--mute)}
+#btitle{margin:0;font-size:22px;line-height:1.15}
+#bbody ol,#bbody ul{margin:0;padding-left:20px}#bbody li{margin:3px 0}#bbody p{margin:0 0 6px}
+#bbody code{background:light-dark(#efece6,#2e2b27);padding:0 4px;border-radius:3px;font-size:13px}
+.legend{list-style:none;padding:0!important;margin:0;display:grid;gap:4px}
+.legend li{margin:0!important}
+.legend button{width:100%;min-height:44px;display:grid;grid-template-columns:18px 1fr auto;gap:10px;align-items:center;text-align:left;font-size:14px;padding:6px 10px;border:1px solid light-dark(#e2ddd5,#38342f);background:none;border-radius:6px}
+.legend button:hover{border-color:var(--acc)}
+.legend i{width:14px;height:14px;border-radius:50%;display:block}
+.legend small{display:block;color:var(--mute);font-size:12.5px;line-height:1.35}
+.legend em{font-style:normal;font-weight:700;color:var(--mute)}
+.ptable{width:100%;border-collapse:collapse;font-size:13.5px}.ptable td,.ptable th{padding:3px 6px;border-bottom:1px solid light-dark(#e6e1d9,#36322d);text-align:left}
+.bchips{display:flex;flex-wrap:wrap;gap:6px}
+.bchips button{min-height:34px;font-size:13px;padding:0 10px;border-radius:17px;display:flex;align-items:center;gap:6px;border:1px solid light-dark(#d8d2c8,#3c3832);background:none}
+.bchips i{width:10px;height:10px;border-radius:50%;display:block}
+.bnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px}
+.bnav button{font-weight:700}
+#bnext{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bdots{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+.bdots span{width:7px;height:7px;border-radius:50%;background:light-dark(#d8d2c8,#4a453e)}.bdots span.on{background:var(--acc)}
+body.building .bar{display:none}
+.tip{background:light-dark(#fbf3e6,#2c2620);border-left:3px solid #f0c27a;padding:6px 10px;border-radius:4px;font-size:13.5px}
+.btns{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+@media (max-width:700px){
+  header{padding:10px 12px 6px}header .desc{font-size:13px;margin:4px 0 8px;line-height:1.4}h1{font-size:22px}#pm{min-height:40px}
+  .stage{height:calc(100svh - 290px);min-height:280px}
+  .bar{position:sticky;bottom:0;z-index:5;background:var(--bg);padding:8px 12px calc(10px + env(safe-area-inset-bottom));gap:4px;border-top:1px solid light-dark(#d2cdc5,#33302b)}
+  .bar label{flex:1 1 100%;font-size:14px;gap:8px}
+  .btns{flex-wrap:nowrap;overflow-x:auto;gap:6px;width:100%;padding-bottom:2px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+  .btns button{flex:none;font-size:14px;padding:0 12px;scroll-snap-align:start}
+  .views{flex-wrap:nowrap;flex:none}
+  .tag{font-size:11px;padding:1px 6px}
+  .note{display:none}
+}
+.note{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--mute);font-size:14px}
+</style>
+<a class="skip" href="#controls">Skip to model controls</a>
+<main>
+<header>
+<h1>PotaTones Music Machine</h1>
+<p class="desc">Seven potatoes, one ESP32 and a set of pad chords. Touch a potato and it plays. Explore how the controller is built in 3D, or play it right here.</p>
+<div class="hbtns"><button id="pm" type="button" aria-pressed="false">▶ Let's play</button>
+<button id="bm" type="button" aria-pressed="false">🛠 Let's build</button></div>
+</header>
+<div class="wrap3d">
+<div class="stage">
+<canvas id="c" tabindex="0" role="img" aria-roledescription="3D model" aria-label="3D model of the PotaTones Music Machine. Arrow keys turn it, plus and minus zoom." aria-describedby="mdesc"></canvas>
+<p id="mdesc" class="sr-only">A round 3D-printed base holds a breadboard with an ESP32 Feather, two knobs and seven touch wires. A heat-formed hex mesh sheet with seven cups sits on top, with a potato in each cup.</p>
+<div id="tags"></div>
+<div id="cado" hidden></div>
+<button id="back3d" type="button" hidden>← Back to 3D</button>
+<div id="pnums" hidden aria-hidden="true"></div>
+<button id="snd" type="button" hidden>🔊 Tap to turn on sound</button>
+<div id="pui" hidden>
+  <div class="ptop"><span id="phint">Hold a potato, a pad, or keys 1–7. M switches sound. iPhone: no sound? Check the silent switch.</span>
+    <button id="mode" type="button" class="pill">ANALOG</button></div>
+  <div class="pads" id="pads"></div>
+  <label class="vol">Volume <input id="vol" type="range" min="0" max="1" step="0.01" value="0.8"></label>
+</div>
+<div id="load" role="status">Loading models…</div>
+</div>
+<section id="build" hidden aria-labelledby="btitle">
+  <div class="bhead"><span class="grip" aria-hidden="true">⠿</span><span id="bstep"></span><button type="button" id="breset" title="Put the guide back in its corner" hidden>Reset</button><button type="button" id="bx" aria-label="Close build guide">✕</button></div>
+  <h2 id="btitle" tabindex="-1"></h2>
+  <div id="bbody"></div>
+  <div class="bchips" id="bchips"></div>
+  <div class="bnav"><button type="button" id="bprev">← Back</button><div class="bdots" id="bdots" aria-hidden="true"></div><button type="button" id="bnext">Next →</button></div>
+</section>
+</div>
+<section class="bar" id="controls" aria-label="Model controls" tabindex="-1">
+<label for="ex"><span aria-hidden="true">Assembled</span> <input id="ex" type="range" min="0" max="1" step="0.01" value="1" aria-label="Explode amount" aria-valuetext="Fully exploded"> <span aria-hidden="true">Exploded</span></label>
+<div class="btns">
+<button id="play" type="button">Assemble</button>
+<div class="views" role="group" aria-label="Camera">
+<button type="button" data-v="iso">3/4</button><button type="button" data-v="front">Front</button><button type="button" data-v="top">Top</button>
+</div>
+<button id="cad" type="button" aria-pressed="false">CAD views</button>
+<button id="cut" type="button" aria-pressed="false">Cut in half</button>
+<button id="wo" type="button" aria-pressed="false">Base + wiring only</button>
+<button id="potb" type="button" aria-pressed="true">Potatoes</button>
+<button id="lab" type="button" aria-pressed="true">Labels</button>
+</div>
+</section>
+<p class="note">The base and mesh sheet are the STL models, with the cups formed about 6 mm deep; the electronics are standard-size stand-ins. Drag to orbit, and pinch or scroll to zoom. Model units are mm. The dish depth, wire paths and board positions are estimates. All other geometry comes straight from handpan_base_2mm.stl and handpan_mesh_sheet_flat.stl. Keyboard: Tab to the model, then use the arrow keys to turn it and + or − to zoom.</p>
+</main>
+<div id="sr" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const canvas=$('c'),stage=canvas.parentElement,loadEl=$('load');
+const dark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
+
+// ---------- scene ----------
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputEncoding=THREE.sRGBEncoding;renderer.localClippingEnabled=true;
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(32,1,5,5000);
+const controls=new THREE.OrbitControls(camera,canvas);
+controls.enableDamping=true;controls.target.set(0,70,0);controls.minDistance=150;controls.maxDistance=1400;
+scene.add(new THREE.HemisphereLight(0xffffff,0x8a8070,0.75));
+const sun=new THREE.DirectionalLight(0xffffff,0.9);sun.position.set(-160,420,220);sun.castShadow=true;
+Object.assign(sun.shadow.camera,{left:-220,right:220,top:220,bottom:-220,near:50,far:900});sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-0.0006;
+scene.add(sun);
+const fill=new THREE.DirectionalLight(0xfff2e0,0.35);fill.position.set(260,120,-180);scene.add(fill);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(900,64),new THREE.ShadowMaterial({opacity:.22}));
+floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+function theme(){const d=dark();scene.background=new THREE.Color(d?0x171513:0xe7e4df);floor.material.opacity=d?.45:.22}
+theme();matchMedia('(prefers-color-scheme: dark)').addEventListener('change',theme);
+new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+// STL z-up (x,y,z) -> three (x, z, -y)
+const V=(x,y,z)=>new THREE.Vector3(x,z,-y);
+const mat=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6,metalness:0},o));
+function add(group,geo,m,pos){const me=new THREE.Mesh(geo,m);if(pos)me.position.copy(pos);me.castShadow=me.receiveShadow=true;group.add(me);return me}
+function box(group,x0,x1,y0,y1,z0,z1,m){return add(group,new THREE.BoxGeometry(x1-x0,z1-z0,y1-y0),m,V((x0+x1)/2,(y0+y1)/2,(z0+z1)/2))}
+
+// ---------- groups ----------
+const G={base:new THREE.Group(),bb:new THREE.Group(),fe:new THREE.Group(),sheet:new THREE.Group(),pot:new THREE.Group()};
+Object.values(G).forEach(g=>scene.add(g));
+const LIFT={bb:48,fe:92,sheet:150,pot:225};   // exploded offsets, mm
+const SHEET_Z=30, DISH=6;
+
+// ---------- STL ----------
+function parseSTL(buf){
+  const dv=new DataView(buf),n=dv.getUint32(80,true),pos=new Float32Array(n*9);
+  for(let i=0;i<n;i++){const o=84+i*50+12;for(let k=0;k<9;k++)pos[i*9+k]=dv.getFloat32(o+k*4,true)}
+  return pos;
+}
+async function fetchBuf(url,onp){
+  const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status);
+  const len=+r.headers.get('Content-Length')||0,rd=r.body.getReader(),parts=[];let got=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;onp(got,len)}
+  const out=new Uint8Array(got);let o=0;for(const p of parts){out.set(p,o);o+=p.length}return out.buffer;
+}
+// cup rings on the sheet (from STL): centre circle, six ovals on R66
+const cups=[{x:0,y:0,a:0,ru:26,rv:26}].concat([0,60,120,180,240,300].map(d=>({x:66*Math.cos(d*Math.PI/180),y:66*Math.sin(d*Math.PI/180),a:d*Math.PI/180,ru:20.8,rv:17})));
+function sag(x,y){
+  for(const c of cups){const dx=x-c.x,dy=y-c.y,u=dx*Math.cos(c.a)+dy*Math.sin(c.a),v=-dx*Math.sin(c.a)+dy*Math.cos(c.a);
+    const e=(u/c.ru)**2+(v/c.rv)**2;if(e<1)return DISH*(1-e)}
+  return 0;
+}
+function toGeo(d,deform){
+  const v=d.v,p=new Float32Array(v.length);
+  for(let i=0;i<v.length;i+=3){const x=v[i]*d.s,y=v[i+1]*d.s;let z=v[i+2]*d.s;if(deform)z+=SHEET_Z-sag(x,y);p[i]=x;p[i+1]=z;p[i+2]=-y}
+  let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setIndex(d.f);
+  g=g.toNonIndexed();g.computeVertexNormals();return g;
+}
+var edgeMat;
+// crisp edges of the 7 cup rings and the rim, from the STL ring sizes
+{
+  const lm=new THREE.LineBasicMaterial({color:0x0b0b0c});edgeMat=lm;
+  const loop=(f,n=96)=>{const p=[];for(let i=0;i<n;i++){const t=i/n*Math.PI*2;p.push(f(t))}const g=new THREE.BufferGeometry().setFromPoints(p);G.sheet.add(new THREE.LineLoop(g,lm))};
+  for(const c of cups)for(const d of [0,2])loop(t=>{const u=(c.ru+d)*Math.cos(t),v=(c.rv+d)*Math.sin(t);return V(c.x+u*Math.cos(c.a)-v*Math.sin(c.a),c.y+u*Math.sin(c.a)+v*Math.cos(c.a),31.65)});
+  for(const r of [104.5,110])loop(t=>V(r*Math.cos(t),r*Math.sin(t),31.65),160);
+}
+// ---------- electronics (standard sizes) ----------
+const knobMeshes=[];
+function bbTexture(){
+  const s=8,W=55*s,H=165*s,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
+  g.fillStyle='#f1ead8';g.fillRect(0,0,W,H);g.fillStyle='#d9cfb6';g.fillRect(W/2-1.5*s,0,3*s,H);
+  const hole=(x,y)=>{g.fillStyle='#3b3630';g.fillRect((x-.5)*s,(y-.5)*s,s,s)};
+  for(let r=0;r<63;r++){const y=4+r*2.54;for(let k=0;k<5;k++){hole(27.5-3.2-2.54*k-2.4,y);hole(27.5+3.2+2.54*k+2.4,y)}}
+  for(let r=0;r<50;r++){const y=8+r*3.04;for(const x of [3.4,5.94,49.06,51.6])hole(x,y)}
+  g.fillStyle='#d23a3a';g.fillRect(1.4*s,0,.5*s,H);g.fillRect(53.2*s,0,.5*s,H);
+  g.fillStyle='#2f5ec9';g.fillRect(7.6*s,0,.5*s,H);g.fillRect(47.2*s,0,.5*s,H);
+  const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t;
+}
+{ // breadboard group
+  const g=G.bb,m=mat(0xf1ead8,{roughness:.85}),top=mat(0xffffff,{map:bbTexture(),roughness:.85});
+  const me=add(g,new THREE.BoxGeometry(55,9.5,165),[m,m,top,m,m,m],V(0,0,12.75));
+  const n0=g.children.length;
+  for(const py of [-56,-38]){   // potentiometer with knob
+    box(g,-18.8,-9.2,py-5,py+5,17.5,22,mat(0x1f5fd1,{roughness:.45}));
+    add(g,new THREE.CylinderGeometry(4.6,4.8,6,28),mat(0x1f5fd1,{roughness:.4}),V(-14,py,25));
+    box(g,-14.4,-13.6,py,py+4.4,27.95,28.15,mat(0xffffff));
+  }
+  knobMeshes.push(...g.children.slice(n0));
+}
+{ // Feather group
+  const g=G.fe,blk=mat(0x151515,{roughness:.5}),gold=mat(0xc9a64a,{metalness:.8,roughness:.35}),steel=mat(0xc8ccd0,{metalness:.85,roughness:.3});
+  box(g,-11.45,11.45,14,64.8,20,21.6,blk);
+  for(const hx of [-10.16,10.16]){box(g,hx-1.27,hx+1.27,14.6,55.2,17.5,20,blk);
+    for(let k=0;k<16;k++)box(g,hx-.32,hx+.32,15.9+k*2.54-.32,15.9+k*2.54+.32,12,21.9,gold)}
+  box(g,-9,9,14.5,21,21.6,22.4,mat(0x0d0d0d));                // antenna area
+  box(g,-8,8,21.5,39.5,21.6,24.8,steel);                       // RF can
+  box(g,-4,4,59.5,65.5,21.6,24.6,steel);                       // USB jack
+  box(g,6,9,44,48,21.6,23,mat(0x222222));box(g,-9,-5,46,52,21.6,23.2,mat(0x4a4a4a)); // jst + regulator
+  box(g,-4.5,4.5,65.5,85,17,25,mat(0xc9c9c9,{metalness:.6,roughness:.35}));        // plug
+  const path=new THREE.CatmullRomCurve3([V(0,85,21),V(0,92,18),V(0,98,15),V(0,112,15),V(0,135,13),V(10,160,5)]);
+  add(g,new THREE.TubeGeometry(path,40,2.2,12),mat(0xd8d8d8,{roughness:.8}));
+}
+
+const potMeshes=[];
+// ---------- potatoes, one per cup ----------
+{
+  let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  const pm=mat(0xc79a4c,{roughness:.8});
+  cups.forEach((c,i)=>{
+    const a=23+rnd()*3.5-1.5,b=19+rnd()*3-1.5,h=16+rnd()*2.5-1,ang=rnd()*Math.PI;
+    const g=new THREE.SphereGeometry(1,40,28),p=g.attributes.position;
+    for(let k=0;k<p.count;k++){const x=p.getX(k),y=p.getY(k),z=p.getZ(k),n=1+.05*Math.sin(3*Math.atan2(z,x)+i)+.04*Math.cos(4*y+i);p.setXYZ(k,x*a*n,y*h*n,z*b*n)}
+    g.computeVertexNormals();
+    const m=add(G.pot,g,pm.clone(),V(c.x,c.y,SHEET_Z-DISH+h));m.rotation.y=ang;m.userData.cup=i;potMeshes[i]=m;
+  });
+}
+// ---------- wires (rebuilt as parts move) ----------
+const WIRES=[[-1,1,0,0x7a7a7a],[1,3,1,0xe8742a],[1,9,2,0xe8742a],[-1,9,3,0xd9b300],[-1,4,4,0xd9b300],[-1,6,5,0xd0262e],[1,6,6,0xe8742a]];
+const wireMeshes=WIRES.map(w=>{const m=new THREE.Mesh(new THREE.BufferGeometry(),mat(w[3],{roughness:.5}));m.castShadow=true;scene.add(m);return m});
+const bareMat=new THREE.MeshStandardMaterial({color:0xd9dde2,metalness:.9,roughness:.25});
+const bareMeshes=WIRES.map(()=>{const m=new THREE.Mesh(new THREE.BufferGeometry(),bareMat);m.castShadow=true;scene.add(m);return m});
+function buildWires(oB,oS){
+  WIRES.forEach((w,i)=>{
+    const px=15.24*w[0],py=15.3+2.54*w[1],c=cups[w[2]],mid=23+oB,bot=SHEET_Z-DISH+oS;
+    const STRIP=9;   // mm of bare wire at the tip, pushed into the potato
+    const pts=[V(px,py,17.5+oB),V(px,py,mid),V(c.x,c.y,mid),V(c.x,c.y,bot),V(c.x,c.y,40-STRIP+oS)];
+    const cp=new THREE.CurvePath();for(let k=0;k<pts.length-1;k++)cp.add(new THREE.LineCurve3(pts[k],pts[k+1]));
+    wireMeshes[i].geometry.dispose();wireMeshes[i].geometry=new THREE.TubeGeometry(cp,80,.65,6);
+    const bare=new THREE.LineCurve3(V(c.x,c.y,40-STRIP-.3+oS),V(c.x,c.y,40+oS));
+    bareMeshes[i].geometry.dispose();bareMeshes[i].geometry=new THREE.TubeGeometry(bare,4,.32,8,false);
+  });
+}
+
+// ---------- labels ----------
+const TAGS=[
+  ['Potatoes ×7','pot',V(cups[2].x,cups[2].y,SHEET_Z-DISH+32)],
+  ['Mesh sheet, 1.6 mm, cups formed','sheet',V(-104,-30,31.6)],
+  ['Centre ring Ø56','sheet',V(20,20,31.6)],
+  ['Oval ring 45.6×38 ×6','sheet',V(-66,0,31.6)],
+  ['Touch-wire tips','sheet',V(33,57,40)],
+  ['ESP32 Feather','fe',V(11,16,22)],
+  ['USB cable','fe',V(10,160,5)],
+  ['Breadboard 165×55','bb',V(27.5,-70,17.5)],
+  ['Knobs ×2','bb',V(-9.5,-56,26)],
+  ['Base, Ø220, ribs + rear notch','base',V(104,0,14)],
+];
+const INFO=[
+  'Each potato is a touch pad. A bare wire tip is pushed into it and runs to one ESP32 touch pin. Touching the potato changes that pin’s reading, and the board sends touch1–touch7 to play a chord.',
+  '3D-printed hex mesh, 1.6 mm thick. It’s printed flat, then heat-formed so each cup dishes about 6 mm to cradle a potato. It sits on the base’s lip and screws down at six points.',
+  'A solid ring, Ø56 mm, printed on top of the mesh. It stiffens the centre cup so it keeps its round shape after forming.',
+  'Six oval rings, 45.6 × 38 mm, printed on top of the mesh. They stiffen the outer cups so each holds its shape after forming.',
+  'Stripped wire ends that poke up through the middle of each cup into a potato. The bare metal has to touch the potato for touch sensing to work.',
+  'Adafruit HUZZAH32 (ESP32 Feather). It reads the 7 potatoes on touch pins 14, 32, 15, 33, 27, 12 and 4, and sends touch1…touch7 over USB to the Processing sketch.',
+  'USB cable. It powers the Feather and carries the touch messages to the computer, leaving through the 28.4 × 12 mm notch at the back of the base.',
+  'Solderless breadboard, 165 × 55 mm. It holds the Feather, the knobs and the jumper wires, and rests on four ribs in the base.',
+  'Two potentiometer knobs for volume and analog/digital mode, read on A2 and A3. They’re switched off in the current board code (NUM_KNOBS = 0).',
+  '3D-printed tray, Ø220 × 30 mm, with 2 mm walls. Four ribs hold the breadboard, a rear notch lets the cable out, and six screw holes on the flange fix the mesh sheet.'];
+const pop=document.createElement('div');pop.id='pop';pop.hidden=true;pop.setAttribute('role','dialog');
+pop.setAttribute('aria-labelledby','popt');pop.tabIndex=-1;pop.innerHTML='<button type="button" class="px" aria-label="Close">×</button><b id="popt"></b><p></p>';stage.appendChild(pop);
+let popFor=-1;
+function closePop(){const was=popFor;pop.hidden=true;popFor=-1;if(was>=0&&pop.contains(document.activeElement)&&tagEls[was])tagEls[was].focus();tagEls.forEach(t=>t.setAttribute('aria-expanded','false'))}
+function openPop(i){
+  if(popFor===i){closePop();return}
+  popFor=i;pop.querySelector('b').textContent=TAGS[i][0];pop.querySelector('p').textContent=INFO[i];pop.hidden=false;
+  tagEls.forEach((t,j)=>t.setAttribute('aria-expanded',j===i));placePop();pop.focus({preventScroll:true});
+}
+function placePop(){
+  if(popFor<0)return;const t=tagEls[popFor];if(t.style.display==='none'){closePop();return}
+  const sr=stage.getBoundingClientRect(),tr=t.getBoundingClientRect(),pw=pop.offsetWidth,ph=pop.offsetHeight;
+  let x=tr.left-sr.left,y=tr.bottom-sr.top+8;
+  if(y+ph>sr.height-8)y=tr.top-sr.top-ph-8;
+  x=Math.max(8,Math.min(x,sr.width-pw-8));y=Math.max(8,y);
+  pop.style.left=x+'px';pop.style.top=y+'px';
+}
+pop.querySelector('.px').addEventListener('click',closePop);
+addEventListener('keydown',e=>{if(e.key==='Escape')closePop()});
+canvas.addEventListener('pointerdown',closePop);
+const tagEls=TAGS.map((t,i)=>{const d=document.createElement('button');d.type='button';d.className='tag';d.textContent=t[0];d.setAttribute('aria-expanded','false');
+  d.addEventListener('click',e=>{e.stopPropagation();openPop(i)});$('tags').appendChild(d);return d});
+let showTags=innerWidth>=600;if(!showTags)$('lab').setAttribute('aria-pressed','false');
+function placeTags(){
+  const w=stage.clientWidth,h=stage.clientHeight,v=new THREE.Vector3();
+  TAGS.forEach((t,i)=>{v.copy(t[2]).add(G[t[1]].position).project(camera);const el=tagEls[i];
+    const vis=showTags&&G[t[1]].visible&&v.z<1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1;el.style.display=vis?'':'none';
+    if(vis){el.style.left=((v.x+1)/2*w).toFixed(1)+'px';el.style.top=((1-v.y)/2*h).toFixed(1)+'px'}});
+}
+
+// ---------- explode ----------
+const ex=$('ex');let k=+ex.value,target=k,anim=false;
+const ease=t=>t<.5?2*t*t:1-(-2*t+2)**2/2;
+function setExplode(t){
+  const e=ease(t);G.bb.position.y=LIFT.bb*e;G.fe.position.y=LIFT.fe*e;G.sheet.position.y=LIFT.sheet*e;G.pot.position.y=LIFT.pot*e;
+  buildWires(LIFT.bb*e,LIFT.sheet*e);
+}
+ex.addEventListener('input',()=>{anim=false;k=target=+ex.value;setExplode(k);syncBtn();snap()});
+function syncBtn(){$('play').textContent=k>.5?'Assemble':'Explode'}
+$('play').addEventListener('click',()=>{target=k>.5?0:1;anim=!matchMedia('(prefers-reduced-motion: reduce)').matches;if(!anim){k=target;ex.value=k;setExplode(k);syncBtn()}snap()});
+$('potb').addEventListener('click',e=>{G.pot.visible=!G.pot.visible;e.currentTarget.setAttribute('aria-pressed',G.pot.visible)});
+let wiringOnly=false;
+function setWiringOnly(v){wiringOnly=v;G.sheet.visible=!v;G.pot.visible=!v;$('wo').setAttribute('aria-pressed',v);$('potb').setAttribute('aria-pressed',!v);placeTags()}
+$('wo').addEventListener('click',()=>{setWiringOnly(!wiringOnly);
+  if(wiringOnly&&!cad){const t=[0,k>.5?40:12,0],p=[220,260,280],kk=stage.clientWidth<600?1.25:1;camera.position.set(t[0]+p[0]*kk,t[1]+p[1]*kk,t[2]+p[2]*kk);controls.target.set(...t);controls.update()}});
+$('lab').addEventListener('click',e=>{showTags=!showTags;if(!showTags)closePop();e.currentTarget.setAttribute('aria-pressed',showTags);placeTags()});
+
+// ---------- cutaway ----------
+const cutPlane=new THREE.Plane(new THREE.Vector3(0,0,-1),0),cutMats=[];let cut=false;
+function applyCut(){[...cutMats,edgeMat].forEach(m=>{m.clippingPlanes=cut?[cutPlane]:null;m.needsUpdate=true})}
+$('cut').addEventListener('click',e=>{cut=!cut;e.currentTarget.setAttribute('aria-pressed',cut);applyCut();if(cut)view('front3');snap()});
+// ---------- CAD views (orthographic, third angle, one scale) ----------
+let cad=false,preCad=1;
+const oc=()=>new THREE.OrthographicCamera(-1,1,1,-1,1,3000);
+const CAM={top:oc(),front:oc(),right:oc()};
+CAM.top.position.set(0,900,0);CAM.top.up.set(0,0,-1);CAM.top.lookAt(0,0,0);
+CAM.front.position.set(0,27,900);CAM.front.lookAt(0,27,0);
+CAM.right.position.set(900,27,0);CAM.right.lookAt(0,27,0);
+const SPAN=262,TALL=76;   // mm shown: plan width/depth, elevation height
+let cells={};
+function layoutCad(){
+  const w=stage.clientWidth,h=stage.clientHeight,gap=Math.min(28,w*.03);
+  const narrow=w<600;let s,W,Ht,He,x0,y0;
+  if(narrow){const g=10;s=Math.min((w-2*g)/SPAN,(h-4*g)/(SPAN+2*TALL));W=SPAN*s;Ht=SPAN*s;He=TALL*s;x0=(w-W)/2;y0=(h-(Ht+2*He+2*g))/2;
+    cells={top:[x0,y0,W,Ht],front:[x0,y0+Ht+g,W,He],right:[x0,y0+Ht+He+2*g,W,He]};}
+  else{s=Math.min((w-gap*3)/(2*SPAN),(h-gap*3)/(SPAN+TALL));W=SPAN*s;Ht=SPAN*s;He=TALL*s;x0=(w-(2*W+gap))/2;y0=(h-(Ht+He+gap))/2;
+    cells={top:[x0,y0,W,Ht],front:[x0,y0+Ht+gap,W,He],right:[x0+W+gap,y0+Ht+gap,W,He]};}
+  const set=(c,hw,hh)=>{c.left=-hw;c.right=hw;c.top=hh;c.bottom=-hh;c.updateProjectionMatrix()};
+  set(CAM.top,SPAN/2,SPAN/2);set(CAM.front,SPAN/2,TALL/2);set(CAM.right,SPAN/2,TALL/2);
+  const o=$('cado');o.innerHTML='';
+  const nm={top:'TOP',front:'FRONT',right:'RIGHT SIDE'};
+  for(const k in cells){const [x,y,cw,ch]=cells[k],d=document.createElement('div');d.className='cadv';
+    Object.assign(d.style,{left:x+'px',top:y+'px',width:cw+'px',height:ch+'px'});const sp=document.createElement('span');sp.textContent=nm[k];d.appendChild(sp);o.appendChild(d)}
+  const kx=x0+W+gap,ky=y0,kd=document.createElement('div');kd.className='cadk';Object.assign(kd.style,{left:kx+'px',top:ky+'px',width:W+'px'});
+  kd.innerHTML='<b>Three CAD views</b>Third-angle projection, assembled, orthographic. All three share one scale, with the plan at '+SPAN+' mm across. The front view looks toward +Y. The right view looks from +X, so the cable notch is on its right.';
+  if(!narrow){const b=document.createElement('button');b.type='button';b.className='kback';b.textContent='← Back to 3D';b.addEventListener('click',()=>{if(cad)$('cad').click()});kd.appendChild(b);o.appendChild(kd)}
+  $('back3d').hidden=true;
+}
+function renderCad(){
+  const h=stage.clientHeight,bgc=scene.background;renderer.setScissorTest(true);
+  renderer.setScissor(0,0,stage.clientWidth,h);renderer.setViewport(0,0,stage.clientWidth,h);renderer.setClearColor(bgc);renderer.clear();
+  scene.background=new THREE.Color(dark()?0x24211e:0xffffff);
+  for(const k in cells){const [x,y,cw,ch]=cells[k],yy=h-y-ch;renderer.setViewport(x,yy,cw,ch);renderer.setScissor(x,yy,cw,ch);renderer.render(scene,CAM[k])}
+  scene.background=bgc;renderer.setScissorTest(false);
+}
+$('cad').addEventListener('click',e=>{closePop();cad=!cad;e.currentTarget.setAttribute('aria-pressed',cad);
+  $('cado').hidden=!cad;$('tags').style.display=cad?'none':'';controls.enabled=!cad;
+  floor.visible=!cad;ex.disabled=cad;$('play').disabled=cad;document.querySelectorAll('[data-v]').forEach(b=>b.disabled=cad);
+  if(cad){preCad=target;anim=false;k=target=0;layoutCad()}else{k=target=preCad;renderer.setScissorTest(false);resize();view(stage.clientWidth<600?'iso':'iso')}
+  e.currentTarget.textContent=cad?'Back to 3D':'CAD views';if(!cad)$('back3d').hidden=true;
+  ex.value=k;setExplode(k);syncBtn();snap()});
+// ---------- views ----------
+const VIEWS={front3:[[120,210,470],[0,75,0]],iso:[[430,440,560],[0,108,0]],front:[[0,110,700],[0,110,0]],top:[[0,640,1],[0,0,0]]};
+function view(n){const [p,t]=VIEWS[n],k=stage.clientWidth<600?0.82:1;camera.position.set(t[0]+(p[0]-t[0])*k,t[1]+(p[1]-t[1])*k,t[2]+(p[2]-t[2])*k);controls.target.set(...t);controls.update()}
+document.querySelectorAll('[data-v]').forEach(b=>b.addEventListener('click',()=>view(b.dataset.v)));
+view('iso');
+
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;
+  const narrow=w<600;camera.fov=narrow?44:32;camera.updateProjectionMatrix();if(typeof cad!=='undefined'&&cad)layoutCad()}
+const ro=new ResizeObserver(resize);ro.observe(stage);resize();
+
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(anim){const s=Math.sign(target-k);k+=s*dt/1.2;if((target-k)*s<=0){k=target;anim=false;syncBtn()}ex.value=k;setExplode(k)}
+  if(typeof glowTick==='function')glowTick();
+  if(typeof buildTick==='function'){buildTick(dt);flashTick(dt)}
+  if(cad)renderCad();else{controls.update();renderer.render(scene,camera);placeTags();placePop()}requestAnimationFrame(loop);
+}
+
+// ---------- PLAY MODE: Therese's potato music machine ----------
+// Same mapping as therese_board_potatoes.ino + therese_sketch.pde: potato 1-4 = ch1-ch4, 5-7 = end1-end3, all HOLD (loop while held).
+const CLIPS=[
+  {id:'ch1',label:'G C',notes:['g3','c4']},{id:'ch2',label:'G D',notes:['g3','d4']},
+  {id:'ch3',label:'G C E♭',notes:['g3','c4','d#4']},{id:'ch4',label:'G B♭ D',notes:['g3','a#3','d4']},
+  {id:'end1',label:'End: G B D',notes:['g3','b3','d4'],synthAnalog:true},{id:'end2',label:'End: F A C',notes:['f3','a3','c4'],synthAnalog:true},
+  {id:'end3',label:'End: G B D F',notes:['g3','b3','d4','f4'],synthAnalog:true}];
+const POTATO_CUP=[2,1,6,5,4,3,0];   // potato n sits in this cup: 1-6 clockwise from the back, 7 = centre
+const AN=0xf0c27a,DG=0x5fe3a1;
+let playMode=false,digital=false,vol=0.8,ac=null,master=null,loading=null;
+const bufs={},voices={},held={},glow=new Array(7).fill(0);
+const padsEl=$('pads');
+CLIPS.forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.className='pad';b.innerHTML='<span><b>'+(i+1)+'</b></span><span></span>';b.lastChild.textContent=c.label;
+  b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);press(i,'p'+e.pointerId)});
+  b.addEventListener('click',()=>{if(!ac||ac.state!=='running')unlockAudio()});
+  b.setAttribute('aria-label','Potato '+(i+1)+', '+c.label.replace('End:','end chord').replace('♭',' flat'));b.setAttribute('aria-pressed','false');
+  b.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();unlockAudio();press(i,'kb'+i)}});
+  b.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();release('kb'+i)}});
+  const up=e=>release('p'+e.pointerId);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up);
+  padsEl.appendChild(b)});
+function noteFreq(n){const pc='c d ef g a b'.indexOf(n[0]),sh=n.includes('#'),oct=+n.slice(sh?2:1);return 440*2**((((oct+1)*12+pc+(sh?1:0))-69)/12)}
+function stringsChord(notes){ // port of sound.pde render(): "strings", one held bar at 125 bpm, looping
+  const R=ac.sampleRate,len=Math.round(60/125*4*R),buf=new Float32Array(len);
+  const harm=(f,t)=>{let v=0;for(let k=1;k<=8;k++){if(f*k>12000)break;v+=Math.sin(2*Math.PI*((f*k*t)%1))/k**1.2}return v};
+  for(const n of notes){const f=noteFreq(n),dur=len/R;for(let i=0;i<len;i++){const t=i/R;buf[i]+=(harm(f,t)+harm(f*1.004,t))*Math.min(1,t/.12)*Math.min(1,t/.003)*Math.min(1,(dur-t)/.02)}}
+  let pk=0;for(const v of buf)pk=Math.max(pk,Math.abs(v));const ab=ac.createBuffer(1,len,R),d=ab.getChannelData(0);for(let i=0;i<len;i++)d[i]=buf[i]*.6/pk;return ab}
+async function loadAll(){
+  await Promise.all(CLIPS.flatMap(c=>['analog','digital'].map(async m=>{
+    if(m==='analog'&&c.synthAnalog){bufs[c.id+'_analog']=stringsChord(c.notes);return}
+    const r=await fetch('therese_sketch/data/'+c.id+'_'+m+'.wav');bufs[c.id+'_'+m]=await ac.decodeAudioData(await r.arrayBuffer());
+  })));
+}
+// --- mobile audio unlock: Web Audio only starts from a tap (click/touchend), and iPhones mute it on silent unless a media element is playing
+let keepAlive=null;
+function silentWavURL(){const R=8000,n=R,b=new ArrayBuffer(44+n*2),d=new DataView(b),w=(o,s)=>[...s].forEach((c,i)=>d.setUint8(o+i,c.charCodeAt(0)));
+  w(0,'RIFF');d.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,R,true);d.setUint32(28,R*2,true);d.setUint16(32,2,true);d.setUint16(34,16,true);w(36,'data');d.setUint32(40,n*2,true);
+  return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+function unlockAudio(){
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  if(!keepAlive){try{keepAlive=new Audio(silentWavURL());keepAlive.loop=true;keepAlive.setAttribute('playsinline','');}catch(e){}}
+  try{const p=keepAlive&&keepAlive.play();p&&p.catch&&p.catch(()=>{})}catch(e){}
+  initAudio();
+  try{const b=ac.createBuffer(1,1,22050),src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination);src.start(0)}catch(e){}
+  if(ac.state!=='running')ac.resume().then(soundState,soundState);else soundState();
+}
+function soundState(){const on=ac&&ac.state==='running';$('snd').hidden=on||!playMode}
+for(const t of ['touchend','click'])stage.addEventListener(t,()=>{if(playMode&&(!ac||ac.state!=='running'))unlockAudio()},true);
+function initAudio(){
+  if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=vol;master.connect(ac.destination);
+    ac.addEventListener&&ac.addEventListener('statechange',soundState);
+    $('phint').textContent='Loading sounds…';loading=loadAll().then(()=>{$('phint').textContent='Hold a potato, a pad, or keys 1–7. M switches sound. iPhone: no sound? Check the silent switch.'}).catch(e=>{$('phint').textContent='Could not load the sounds: '+e.message})}
+  if(ac.state==='suspended')ac.resume();
+  return loading;
+}
+async function press(i,who){
+  if(held[who]!==undefined)return;held[who]=i;
+  await initAudio();if(held[who]!==i)return;           // let go while loading
+  if(ac.state!=='running'){soundState();}
+  stopVoice(i);
+  const b=bufs[CLIPS[i].id+(digital?'_digital':'_analog')];if(!b)return;
+  const src=ac.createBufferSource(),g=ac.createGain();src.buffer=b;src.loop=true;
+  g.gain.setValueAtTime(0,ac.currentTime);g.gain.linearRampToValueAtTime(1,ac.currentTime+.01);
+  src.connect(g).connect(master);src.start();voices[i]={src,g};glow[i]=1;
+  padsEl.children[i].classList.add('on');padsEl.children[i].setAttribute('aria-pressed','true');
+}
+function stopVoice(i){const v=voices[i];if(!v)return;const t=ac.currentTime;v.g.gain.cancelScheduledValues(t);v.g.gain.setTargetAtTime(0,t,.03);v.src.stop(t+.25);delete voices[i]}
+function release(who){const i=held[who];if(i===undefined)return;delete held[who];
+  if(Object.values(held).includes(i))return;   // still held by another finger
+  stopVoice(i);padsEl.children[i].classList.remove('on');padsEl.children[i].setAttribute('aria-pressed','false')}
+function stopAll(){for(const k in held)delete held[k];for(let i=0;i<7;i++){stopVoice(i);padsEl.children[i].classList.remove('on')}}
+function setDigital(d){digital=d;const m=$('mode');m.textContent=d?'DIGITAL':'ANALOG';for(const el of [$('pui'),pnums])el.style.setProperty('--pa',d?'var(--dg)':'var(--an)')}
+$('snd').addEventListener('click',unlockAudio);
+$('back3d').addEventListener('click',()=>{if(cad)$('cad').click()});
+$('mode').addEventListener('click',()=>setDigital(!digital));
+$('vol').addEventListener('input',e=>{vol=+e.target.value;if(master)master.gain.setTargetAtTime(vol,ac.currentTime,.02)});
+// tap / hold a potato in 3D
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
+stage.addEventListener('pointerdown',e=>{
+  if(!playMode||e.target!==canvas)return;
+  const r=canvas.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
+  ray.setFromCamera(ndc,camera);const hit=ray.intersectObjects(potMeshes,false)[0];if(!hit)return;
+  e.stopPropagation();e.preventDefault();
+  const cup=hit.object.userData.cup,i=POTATO_CUP.indexOf(cup);if(i<0)return;
+  canvas.setPointerCapture(e.pointerId);press(i,'c'+e.pointerId);
+},true);
+for(const t of ['pointerup','pointercancel'])window.addEventListener(t,e=>release('c'+e.pointerId));
+addEventListener('keydown',e=>{if(!playMode||e.repeat||e.metaKey||e.ctrlKey)return;
+  if(e.key>='1'&&e.key<='7'){press(+e.key-1,'k'+e.key);e.preventDefault()}
+  else if(e.key==='m'||e.key==='M')setDigital(!digital);else if(e.key==='s'||e.key==='S')stopAll()});
+addEventListener('keyup',e=>{if(e.key>='1'&&e.key<='7')release('k'+e.key)});
+addEventListener('blur',stopAll);
+const pnums=$('pnums');for(let i=0;i<7;i++){const d=document.createElement('div');d.className='pnum';d.textContent=i+1;pnums.appendChild(d)}
+function glowTick(){
+  if(playMode){const v=new THREE.Vector3(),w=stage.clientWidth,h=stage.clientHeight;
+    POTATO_CUP.forEach((cup,i)=>{const m=potMeshes[cup];if(!m)return;v.set(0,0,0);m.localToWorld(v);v.y+=m.geometry.boundingSphere?0:0;v.y+=20;v.project(camera);
+      const d=pnums.children[i];d.style.left=((v.x+1)/2*w).toFixed(1)+'px';d.style.top=((1-v.y)/2*h).toFixed(1)+'px'})}
+  const col=new THREE.Color(digital?DG:AN);
+  POTATO_CUP.forEach((cup,i)=>{const m=potMeshes[cup];if(!m)return;
+    const on=voices[i]!==undefined;glow[i]=on?Math.max(.55+.25*Math.sin(performance.now()/180),glow[i]*.9):glow[i]*.9;
+    m.material.emissive.copy(col);m.material.emissiveIntensity=glow[i]*.9;})
+}
+const VIEW_PLAY=[[230,330,300],[0,25,0]];
+$('pm').addEventListener('click',e=>{
+  closePop();playMode=!playMode;e.currentTarget.setAttribute('aria-pressed',playMode);e.currentTarget.textContent=playMode?'✕ Stop playing':"▶ Let's play";$('pui').hidden=!playMode;pnums.hidden=!playMode;
+  if(playMode){
+    if(cad)$('cad').click();
+    if(wiringOnly)setWiringOnly(false);G.pot.visible=true;$('potb').setAttribute('aria-pressed','true');
+    target=0;anim=!matchMedia('(prefers-reduced-motion: reduce)').matches;if(!anim){k=0;ex.value=0;setExplode(0);syncBtn()}
+    $('tags').style.display='none';
+    const [p,t]=VIEW_PLAY,kk=stage.clientWidth<600?1.25:1;camera.position.set(t[0]+p[0]*kk,t[1]+p[1]*kk,t[2]+p[2]*kk);controls.target.set(...t);controls.update();
+    unlockAudio();
+  }else{stopAll();$('tags').style.display=''}
+});
+// ---------- BUILD MODE: step-by-step guide ----------
+const PART={
+  base:{n:'Base tray',c:'#4a4a50',spec:'3D print · handpan_base_2mm.stl · Ø220 × 30 mm',q:'1'},
+  sheet:{n:'Mesh sheet',c:'#2a2a2e',spec:'3D print flat · handpan_mesh_sheet_flat.stl · 1.6 mm',q:'1'},
+  bb:{n:'Breadboard',c:'#e9e1cb',spec:'Full size, 830 points, 165 × 55 mm',q:'1'},
+  fe:{n:'ESP32 Feather + USB cable',c:'#1d1d20',spec:'Adafruit HUZZAH32, with headers · USB data cable',q:'1'},
+  knobs:{n:'Knobs (potentiometers)',c:'#1f5fd1',spec:'10 kΩ pots with knobs · optional',q:'2'},
+  wires:{n:'Touch wires',c:'#e8742a',spec:'Solid-core jumper wire, ≈20 cm, 9 mm stripped',q:'7'},
+  pot:{n:'Potatoes',c:'#c79a4c',spec:'Small, ≈45 mm · must not touch each other',q:'7'},
+};
+const EXTRA=[['Screws','M2 × ≈6 mm for the Ø2.2 mm holes (suggested size)','6'],['Tools','3D printer, heat gun, wire stripper, computer'],['Software','Arduino IDE (ESP32 boards) · Processing + Sound library']];
+const PINS=[[1,14,'ch1','G C'],[2,32,'ch2','G D'],[3,15,'ch3','G C E♭'],[4,33,'ch4','G B♭ D'],[5,27,'end1','G B D'],[6,12,'end2','F A C'],[7,'4 (A5)','end3','G B D F']];
+const CAMS={far:[[420,430,560],[0,100,0]],iso:[[300,330,400],[0,20,0]],top:[[0,520,40],[0,0,0]],close:[[170,210,250],[0,18,0]],sheet:[[200,300,300],[0,30,0]]};
+const legendHTML=()=>'<ul class="legend">'+Object.entries(PART).map(([k,p])=>`<li><button type="button" data-part="${k}"><i style="background:${p.c}"></i><span>${p.n}<small>${p.spec}</small></span><em>×${p.q}</em></button></li>`).join('')
+  +EXTRA.map(e=>`<li><button type="button" tabindex="-1" style="cursor:default"><i style="background:transparent;border:1px dashed var(--mute)"></i><span>${e[0]}<small>${e[1]}</small></span><em>${e[2]?'×'+e[2]:''}</em></button></li>`).join('')+'</ul>';
+const pinTable=()=>'<table class="ptable"><tr><th>Potato</th><th>Pin</th><th>Plays</th></tr>'+PINS.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]} · ${r[3]}</td></tr>`).join('')+'</table>';
+const STEPS=[
+ {t:'What you need',show:['base','bb','knobs','fe','wires','sheet','pot'],lift:{bb:45,fe:85,sheet:140,pot:210},cam:'far',
+  body:()=>'<p>Tap a part to find it in the model.</p>'+legendHTML()},
+ {t:'Print the base and mesh sheet',show:['base','sheet'],lift:{sheet:90},cam:'iso',parts:['base','sheet'],
+  body:()=>`<ol><li>Print <code>handpan_base_2mm.stl</code>, the Ø220 mm tray with four ribs and a rear cable notch.</li><li>Print <code>handpan_mesh_sheet_flat.stl</code> <b>flat</b>. It's only 1.6 mm thick, with a raised rim and 7 cup rings.</li><li>Clean any stringing out of the hex holes.</li></ol>`},
+ {t:'Form the cups',show:['sheet'],lift:{sheet:0},cam:'sheet',parts:['sheet'],
+  body:()=>`<ol><li>Warm one cup ring at a time with a heat gun until the mesh inside it softens.</li><li>Press a potato or a round object into the ring to dish it about 6 mm.</li><li>Hold it until it cools and keeps its shape. Do all 7 cups: the round centre ring and the 6 ovals.</li></ol><p class="tip">The rings are thicker than the mesh, so they stay stiff while the mesh inside them stretches into a cup.</p>`},
+ {t:'Seat the breadboard',show:['base','bb'],add:'bb',cam:'iso',parts:['bb','base'],
+  body:()=>`<ol><li>Lay the breadboard on the four ribs, lengthwise front to back.</li><li>Centre it, so the open middle of the base stays clear under the centre cup.</li></ol>`},
+ {t:'Add the ESP32 Feather and USB cable',show:['base','bb','fe'],add:'fe',cam:'close',parts:['fe'],
+  body:()=>`<ol><li>Press the Feather into the breadboard so it straddles the centre channel.</li><li>Point its USB port toward the back, at the cable notch.</li><li>Plug in a USB <b>data</b> cable and run it out through the 28.4 × 12 mm notch.</li></ol>`},
+ {t:'Add the knobs (optional)',show:['base','bb','fe','knobs'],add:'knobs',cam:'close',parts:['knobs'],
+  body:()=>`<ol><li>Place the two potentiometers at the front end of the breadboard.</li><li>Wire each one: outer legs to <b>3V</b> and <b>GND</b>, middle leg to <b>A2</b> (knob 1) or <b>A3</b> (knob 2).</li><li>In <code>therese_board_potatoes.ino</code>, set <code>NUM_KNOBS = 2</code>. In <code>therese_sketch.pde</code>, set <code>VOLUME_KNOB = "knob1"</code> and <code>MODE_KNOB = "knob2"</code>.</li></ol><p class="tip">Leave the knobs out and keep <code>NUM_KNOBS = 0</code>: an unplugged knob pin sends random numbers.</p>`},
+ {t:'Run the 7 touch wires',show:['base','bb','fe','knobs','wires'],add:'wires',cam:'iso',parts:['wires'],
+  body:()=>`<ol><li>Plug one wire into the breadboard row of each touch pin.</li><li>Bend each wire up to where its cup will sit.</li><li>Strip about 9 mm of insulation from the top end.</li></ol>${pinTable()}<p class="tip">Use one wire per potato only. Nothing goes to GND or 3V.</p>`},
+ {t:'Fit the mesh sheet',show:['base','bb','fe','knobs','wires','sheet'],add:'sheet',cam:'sheet',parts:['sheet'],
+  body:()=>`<ol><li>Thread each bare wire tip up through the middle of its cup.</li><li>Lower the sheet onto the base's locating lip and line up the 6 screw holes.</li><li>Screw it down at the 6 holes.</li></ol>`},
+ {t:'Upload the board code',show:['base','bb','fe','knobs','wires','sheet'],cam:'close',parts:['fe'],
+  body:()=>`<ol><li>In the Arduino IDE, install the <b>esp32</b> boards (Espressif) from the Boards Manager.</li><li>Open <code>therese_board_potatoes/therese_board_potatoes.ino</code>.</li><li>Choose <b>Adafruit ESP32 Feather</b> and the board's port, then <b>Upload</b>.</li><li>Close the Serial Monitor when you're done, so Processing can use the port.</li></ol>`},
+ {t:'Add the potatoes',show:['base','bb','fe','knobs','wires','sheet','pot'],add:'pot',cam:'sheet',parts:['pot','wires'],
+  body:()=>`<ol><li>Push a potato onto each wire tip, so the bare metal is inside the potato.</li><li>Keep the potatoes from touching each other.</li><li>Press the Feather's reset button, and keep your hands off the potatoes for a second while it learns their resting values.</li></ol>`},
+ {t:'Run the sketch and play',show:['base','bb','fe','knobs','wires','sheet','pot'],cam:'iso',parts:['pot'],
+  body:()=>`<ol><li>In Processing, install the <b>Sound</b> library: Sketch › Import Library › Manage Libraries.</li><li>Open <code>therese_sketch/therese_sketch.pde</code> and press <b>Run</b>. It finds the board by itself.</li><li>Touch a potato to play its chord. <b>M</b> switches analog/digital, and <b>S</b> stops everything.</li></ol><p><button type="button" id="bplay" style="background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700">▶ Try it here: Let's play</button></p>`},
+];
+function partMeshes(k){
+  if(k==='knobs')return knobMeshes;
+  if(k==='wires')return [...wireMeshes,...bareMeshes];
+  if(k==='bb'){const out=[];G.bb.traverse(o=>{if(o.isMesh&&!knobMeshes.includes(o))out.push(o)});return out}
+  const out=[];G[k].traverse(o=>{if(o.isMesh)out.push(o)});return out;
+}
+let building=false,bi=0;const bpos={},btarget={};
+let flashK=null,flashT=0;const flashSaved=new Map();
+function flash(k){endFlash();flashK=k;flashT=1;for(const m of partMeshes(k)){const ms=Array.isArray(m.material)?m.material:[m.material];for(const mt of ms)if(mt.emissive&&!flashSaved.has(mt))flashSaved.set(mt,[mt.emissive.getHex(),mt.emissiveIntensity])}}
+function endFlash(){for(const [mt,[h,i]] of flashSaved){mt.emissive.setHex(h);mt.emissiveIntensity=i}flashSaved.clear();flashK=null}
+function flashTick(dt){if(!flashK)return;flashT-=dt/1.6;if(flashT<=0){endFlash();return}
+  const v=(matchMedia('(prefers-reduced-motion: reduce)').matches?.8:(0.5+0.5*Math.sin(performance.now()/110)))*Math.min(1,flashT*2);for(const mt of flashSaved.keys()){mt.emissive.setHex(0xff7a3d);mt.emissiveIntensity=v*.8}}
+function setVis(show){
+  G.base.visible=show.includes('base');G.sheet.visible=show.includes('sheet');G.pot.visible=show.includes('pot');G.fe.visible=show.includes('fe');
+  G.bb.visible=show.includes('bb')||show.includes('knobs');
+  G.bb.traverse(o=>{if(o.isMesh)o.visible=knobMeshes.includes(o)?show.includes('knobs'):show.includes('bb')});
+  [...wireMeshes,...bareMeshes].forEach(m=>m.visible=show.includes('wires'));
+}
+function goStep(n){
+  bi=Math.max(0,Math.min(STEPS.length-1,n));const st=STEPS[bi];endFlash();
+  const prevShow=bi>0?STEPS[bi-1].show:[];
+  setVis(st.show);
+  for(const g of ['bb','fe','sheet','pot']){
+    btarget[g]=(st.lift&&st.lift[g])||0;
+    const isNew=st.add===g||(st.add==='knobs'&&false);
+    if(isNew&&!prevShow.includes(g)&&!matchMedia('(prefers-reduced-motion: reduce)').matches)bpos[g]=btarget[g]+90;      // drops in from above
+    if(bpos[g]===undefined)bpos[g]=btarget[g];
+  }
+  if(st.add==='knobs')flash('knobs');else if(st.add==='wires')flash('wires');else if(st.add)setTimeout(()=>building&&bi===n&&flash(st.add),700);
+  const [p,t]=CAMS[st.cam],kk=stage.clientWidth<600?0.95:1;camera.position.set(t[0]+p[0]*kk,t[1]+p[1]*kk,t[2]+p[2]*kk);controls.target.set(...t);controls.update();
+  $('bstep').textContent=bi===0?'Build guide · parts list':'Step '+bi+' of '+(STEPS.length-1);
+  $('btitle').textContent=st.t;$('bbody').innerHTML=st.body();say((bi===0?'Parts list. ':'Step '+bi+' of '+(STEPS.length-1)+'. ')+st.t);
+  $('bchips').innerHTML=(st.parts||[]).map(k=>`<button type="button" data-part="${k}"><i style="background:${PART[k].c}"></i>${PART[k].n}</button>`).join('');
+  $('bdots').innerHTML=STEPS.map((_,j)=>`<span class="${j===bi?'on':''}"></span>`).join('');
+  $('bprev').disabled=bi===0;$('bnext').textContent=bi===STEPS.length-1?'Done ✓':(bi===0?'Start building →':'Next →');
+  const bp=$('bplay');if(bp)bp.addEventListener('click',()=>{exitBuild();if(!playMode)$('pm').click()});
+  if(stage.clientWidth<900)$('build').scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+function buildTick(dt){
+  if(!building)return;
+  {const w=stage.clientWidth,h=stage.clientHeight;if(w>=900){const pr=$('build').getBoundingClientRect(),sr=stage.getBoundingClientRect(),side=(pr.left+pr.width/2-sr.left)>w/2?1:-1;camera.setViewOffset(w,h,side*Math.min(210,w*.17),0,w,h)}else if(camera.view&&camera.view.enabled)camera.clearViewOffset()}let moved=false;
+  for(const g of ['bb','fe','sheet','pot']){const d=btarget[g]-bpos[g];if(Math.abs(d)>.05){bpos[g]+=d*Math.min(1,dt*5);moved=true}else bpos[g]=btarget[g];G[g].position.y=bpos[g]}
+  buildWires(G.bb.position.y,G.sheet.position.y);
+}
+$('build').addEventListener('click',e=>{const b=e.target.closest('[data-part]');if(!b)return;const k=b.dataset.part;
+  const st=STEPS[bi];if(!st.show.includes(k)){setVis([...new Set([...st.show,k])])}flash(k)});
+$('bnext').addEventListener('click',()=>{if(bi===STEPS.length-1)exitBuild();else goStep(bi+1)});
+$('bprev').addEventListener('click',()=>goStep(bi-1));
+$('bx').addEventListener('click',()=>exitBuild());
+addEventListener('keydown',e=>{if(!building)return;if(e.key==='ArrowRight')goStep(bi+1);if(e.key==='ArrowLeft')goStep(bi-1)});
+function enterBuild(){
+  if(playMode)$('pm').click();if(cad)$('cad').click();closePop();
+  building=true;document.body.classList.add('building');$('bm').setAttribute('aria-pressed','true');$('bm').textContent='✕ Close guide';
+  $('build').hidden=false;$('tags').style.display='none';anim=false;
+  for(const g of ['bb','fe','sheet','pot'])bpos[g]=undefined;
+  goStep(0);
+  $('btitle').focus({preventScroll:true});
+}
+function exitBuild(){
+  if(!building)return;building=false;endFlash();camera.clearViewOffset();document.body.classList.remove('building');$('bm').setAttribute('aria-pressed','false');$('bm').textContent="🛠 Let's build";
+  $('build').hidden=true;$('tags').style.display='';
+  setVis(['base','bb','knobs','fe','wires','sheet','pot']);if(wiringOnly)setWiringOnly(false);if($('build').contains(document.activeElement))$('bm').focus();
+  $('potb').setAttribute('aria-pressed','true');setExplode(k);view('iso');
+}
+$('bm').addEventListener('click',()=>building?exitBuild():enterBuild());
+// ---- drag the build guide anywhere over the model (desktop)
+{
+  const pnl=$('build'),hd=pnl.querySelector('.bhead'),wrap=pnl.parentElement;let drag=null;
+  const KEY='potatones-guide-pos';
+  const clamp=(x,y)=>{const W=wrap.clientWidth,H=stage.clientHeight;return [Math.max(0,Math.min(x,W-pnl.offsetWidth)),Math.max(0,Math.min(y,H-48))]};
+  function place(x,y){[x,y]=clamp(x,y);pnl.style.left=x+'px';pnl.style.top=y+'px';pnl.style.right='auto';$('breset').hidden=false}
+  function reset(){pnl.style.left='';pnl.style.top='';pnl.style.right='';$('breset').hidden=true;try{localStorage.removeItem(KEY)}catch(e){}}
+  hd.addEventListener('pointerdown',e=>{
+    if(innerWidth<900||e.target.closest('button'))return;
+    const r=pnl.getBoundingClientRect();drag={dx:e.clientX-r.left,dy:e.clientY-r.top};hd.setPointerCapture(e.pointerId);pnl.classList.add('drag');e.preventDefault();
+  });
+  hd.addEventListener('pointermove',e=>{if(!drag)return;const wr=wrap.getBoundingClientRect();place(e.clientX-wr.left-drag.dx,e.clientY-wr.top-drag.dy)});
+  const end=()=>{if(!drag)return;drag=null;pnl.classList.remove('drag');try{localStorage.setItem(KEY,JSON.stringify([parseFloat(pnl.style.left),parseFloat(pnl.style.top)]))}catch(e){}};
+  hd.addEventListener('pointerup',end);hd.addEventListener('pointercancel',end);
+  hd.addEventListener('dblclick',e=>{if(!e.target.closest('button'))reset()});
+  $('breset').addEventListener('click',reset);
+  // keyboard: focus the grip area and use arrow keys with Alt to nudge
+  hd.tabIndex=0;hd.setAttribute('aria-label','Move the build guide: drag, or Alt + arrow keys');
+  hd.addEventListener('keydown',e=>{if(!e.altKey||innerWidth<900)return;const d={ArrowLeft:[-20,0],ArrowRight:[20,0],ArrowUp:[0,-20],ArrowDown:[0,20]}[e.key];if(!d)return;e.preventDefault();e.stopPropagation();
+    const wr=wrap.getBoundingClientRect(),r=pnl.getBoundingClientRect();place(r.left-wr.left+d[0],r.top-wr.top+d[1])});
+  function restore(){if(innerWidth<900){pnl.style.left='';pnl.style.top='';pnl.style.right='';return}
+    try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&isFinite(v[0]))requestAnimationFrame(()=>place(v[0],v[1]))}catch(e){}}
+  $('bm').addEventListener('click',()=>{if(building)restore()});
+  addEventListener('resize',()=>{if(innerWidth<900){pnl.style.left='';pnl.style.top='';pnl.style.right=''}else if(pnl.style.left)place(parseFloat(pnl.style.left),parseFloat(pnl.style.top))});
+}
+
+$('pm').addEventListener('click',()=>{if(building)exitBuild()},true);
+
+// ---------- accessibility helpers ----------
+const sr=$('sr');let srT=0;
+function say(m){clearTimeout(srT);sr.textContent='';srT=setTimeout(()=>{sr.textContent=m},60)}
+// symbols (▶ ✕ ← → ✓ 🛠 🔊 ⠿) are decoration: give those buttons a clean accessible name
+const SYM=/[▶✕←→✓🛠🔊⠿×]/u;
+function cleanNames(root){for(const b of (root.querySelectorAll?root.querySelectorAll('button'):[])){const t=b.textContent;if(SYM.test(t)){const n=t.replace(/[▶✕←→✓🛠🔊⠿×]/gu,'').replace(/\s+/g,' ').trim();if(n)b.setAttribute('aria-label',n)}}}
+cleanNames(document);
+new MutationObserver(ms=>{for(const m of ms){const el=m.target.nodeType===1?m.target:m.target.parentElement;if(el)cleanNames(el.closest('button')?el.closest('button').parentElement:el)}}).observe(document.body,{subtree:true,childList:true,characterData:true});
+// announce toggles after their handlers have run
+const NAMES={cad:'CAD views',cut:'Cut in half',wo:'Base and wiring only',potb:'Potatoes',lab:'Labels',pm:'Play mode',bm:'Build guide'};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  setTimeout(()=>{
+    if(NAMES[b.id]&&b.hasAttribute('aria-pressed'))say(NAMES[b.id]+(b.getAttribute('aria-pressed')==='true'?' on':' off'));
+    else if(b.dataset.v)say(b.textContent+' view');
+    else if(b.id==='play')say(k<.5?'Assembling':'Exploding');
+    else if(b.id==='mode')say(b.textContent+' sound');
+  },30)});
+ex.addEventListener('input',()=>ex.setAttribute('aria-valuetext',k<.02?'Assembled':k>.98?'Fully exploded':Math.round(k*100)+'% exploded'));
+// keyboard orbit / zoom on the model
+canvas.addEventListener('keydown',e=>{
+  if(cad)return;const off=camera.position.clone().sub(controls.target),sp=new THREE.Spherical().setFromVector3(off);let used=true;
+  if(e.key==='ArrowLeft')sp.theta-=.15;else if(e.key==='ArrowRight')sp.theta+=.15;
+  else if(e.key==='ArrowUp')sp.phi=Math.max(.15,sp.phi-.12);else if(e.key==='ArrowDown')sp.phi=Math.min(1.5,sp.phi+.12);
+  else if(e.key==='+'||e.key==='=')sp.radius=Math.max(controls.minDistance,sp.radius*.88);else if(e.key==='-'||e.key==='_')sp.radius=Math.min(controls.maxDistance,sp.radius*1.14);
+  else used=false;
+  if(used){e.preventDefault();e.stopPropagation();camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(sp));controls.update()}
+});
+// ---------- state across republish ----------
+const hot=window.claude?.hot;
+function snap(){hot?.snapshot(()=>({ex:target,cut}))}
+function start(d){if(d&&typeof d.ex==='number'){k=target=d.ex;ex.value=k}if(d&&d.cut){cut=true;$('cut').setAttribute('aria-pressed','true')}setExplode(k);syncBtn()}
+hot?.ready?hot.ready(start):start(hot?.data??{});
+
+// ---------- load STLs ----------
+(async()=>{
+  const prog={b:[0,0],s:[0,0]};
+  const show=()=>{const g=prog.b[0]+prog.s[0],t=prog.b[1]+prog.s[1];loadEl.textContent='Loading models… '+(g/1048576).toFixed(1)+(t?' of '+(t/1048576).toFixed(1):'')+' MB'};
+  try{
+    const [bBuf,sBuf]=await Promise.all([fetchBuf('base.json',(g,t)=>{prog.b=[g,t];show()}),fetchBuf('sheet.json',(g,t)=>{prog.s=[g,t];show()})]);
+    const td=new TextDecoder(),bg=toGeo(JSON.parse(td.decode(bBuf)),false),sg=toGeo(JSON.parse(td.decode(sBuf)),true);
+    cutMats.push(add(G.base,bg,mat(0x2b2b2e,{roughness:.55})).material,add(G.sheet,sg,mat(0x232326,{roughness:.35,metalness:.25})).material);
+    for(const [g,geo] of [[G.base,bg],[G.sheet,sg]]){const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0x4a4a4e,side:THREE.BackSide}));g.add(m);cutMats.push(m.material)}
+    applyCut();
+    loadEl.remove();
+  }catch(e){loadEl.textContent='Could not load the models: '+e.message}
+})();
+requestAnimationFrame(loop);
+}
+</script>
+</body></html>
